@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c0e3e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Solar System</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&display=swap">
 <style>
@@ -52,17 +56,31 @@
   #next, #intro #start { background: linear-gradient(90deg, var(--amber), var(--pink)); border: 0; color: #1c0a2e; font-weight: 700; }
   #start { flex: 1; }
   input[type="checkbox"] { accent-color: var(--cyan); }
+  #controls { top: calc(16px + env(safe-area-inset-top, 0px)); }
+  #panel { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  #menu { display: none; }
+  @media (max-width: 600px), (max-height: 500px) {
+    #menu { display: inline-block; }
+    #controls { left: auto; right: 12px; max-width: calc(100vw - 24px); justify-content: flex-end; }
+    #controls:not(.open) > :not(#menu):not(#back) { display: none !important; }
+    #panel { left: 12px; right: 12px; max-height: 36%; overflow-y: auto; }
+  }
+  @media (max-height: 500px) { #panel { right: auto; width: 300px; max-height: 60%; } }
+  #controls.open { justify-content: center; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="controls" class="box">
+  <button id="menu" aria-expanded="false">☰ Menu</button>
+  <button id="info">Hide info</button>
+  <button id="install" hidden>Install app</button>
   <button id="back" hidden>Overview</button>
-  <button id="pause">Pause</button>
-  <label>Speed <input id="speed" type="range" min="0.2" max="5" step="0.1" value="1"></label>
+  <button id="pause" hidden>Pause</button>
+  <label hidden>Speed <input id="speed" type="range" min="0.2" max="5" step="0.1" value="1"></label>
   <label><input id="mn" type="checkbox" checked> Moon names</label>
   <label><input id="sn" type="checkbox" checked> Star names</label>
-  <label><input id="rt" type="checkbox" checked> Real time</label>
+  <label hidden><input id="rt" type="checkbox" checked> Real time</label>
   <span id="clock" hidden></span>
 </div>
 <div id="panel" class="box"><div id="pin"></div></div>
@@ -252,7 +270,7 @@ function select(o) {
   showInfo(o);
 }
 function showInfo(o) {
-  if (!o) { panel.innerHTML = "<h2>Our Solar System</h2><p>Drag to rotate in 3D. Scroll (or pinch) to zoom. Click the Sun, a planet or a moon to fly to it, or a named star to fly there. Sizes and distances are not to real scale.</p><p class='stats'>(Development is ongoing.)</p><p class='stats'>(Developed by Aditya Keshari Panda)</p><p class='stats'>Contact: <a href='https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=akpmains@gmail.com&amp;su=Solar%20System%20project' target='_blank' rel='noopener'>akpmains@gmail.com</a></p>"; return; }
+  if (!o) { panel.innerHTML = "<h2>Our Solar System</h2><p>Drag to rotate in 3D. Scroll (or pinch) to zoom. Click the Sun, a planet or a moon to fly to it, or a named star to fly there. Sizes and distances are not to real scale.</p><p class='stats'>(Developed by Aditya Keshari Panda)</p><p class='stats'>Contact: <a href='https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=akpmains@gmail.com&amp;su=Solar%20System%20project' target='_blank' rel='noopener'>akpmains@gmail.com</a></p>"; return; }
   const tag = o.tag || TAGS[o.kind] + (o.parent ? " of " + o.parent.name : "");
   const hint = o.name === "Earth" ? (inside ? "You are inside Earth. Drag to turn the globe, scroll to zoom, tap a country or an ocean." : "(tap Earth twice to enter)") : o.sky ? (o === dest ? "You are here. Drag to look around, tap another star to fly there, or press Fly home." : o.home ? "" : trip && trip.dir < 0 ? "Flying back the way we came..." : "Flying there, faster than light just for fun...") : "";
   panel.innerHTML = `<h2>${o.name}</h2><div class="tag">${tag}</div><p>${o.info}</p><p class="stats">${o.stats || ""}${o.spin ? " · Spin: one turn every " + fmtSpin(o.spin) : ""}</p><p class="stats" id="live"></p>${hint ? `<p class="stats">${hint}</p>` : ""}`;
@@ -786,12 +804,11 @@ function frame(ts) {
 requestAnimationFrame(frame);
 // ---------- Welcome cards ----------
 const CARDS = [
-  ["🔭", "Look around", "Drag to rotate in 3D. Scroll (or pinch) to zoom.", "#2ee6ff"],
+  ["🔭", "Look around", "Drag to rotate in 3D. Scroll (or pinch) to zoom. Click the Sun, a planet or a moon to fly to it, or a named star to fly there.", "#2ee6ff"],
   ["📏", "Not to scale", "Sizes and distances are not to real scale.", "#ffb02e"],
   ["🪐", "Fly anywhere", "Click the Sun, a planet or a moon to fly to it, or a named star to fly there.", "#c77dff"],
   ["🏠", "Lost in space?", "If you are lost, press Fly home to get back to our solar system.", "#5cff9d"],
   ["🌍", "Visit Earth", "Tap Earth twice to enter.", "#4da8ff"],
-  ["🛠️", "Still growing", "Development is ongoing.", "#ff8a3d"],
   ["👨‍🚀", "Developer", "Developed by Aditya Keshari Panda<br>Contact: <a href='https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=akpmains@gmail.com&amp;su=Solar%20System%20project' target='_blank' rel='noopener'>akpmains@gmail.com</a>", "#ff4d8d"],
   ["🚀", "Ready?", "Let's dive in...", "#ffd93d"]
 ];
@@ -809,6 +826,13 @@ $("next").onclick = () => { card++; showCard(); };
 $("skip").onclick = $("start").onclick = () => intro.close();
 intro.addEventListener("keydown", e => e.stopPropagation());   // keys don't move the sky while the cards are open
 showCard(); intro.showModal();
+// ---------- App: menu, info box, install, offline ----------
+$("menu").onclick = () => $("menu").setAttribute("aria-expanded", $("controls").classList.toggle("open"));
+$("info").onclick = () => { box.hidden = !box.hidden; $("info").textContent = box.hidden ? "Show info" : "Hide info"; };
+let ask = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; $("install").hidden = false; });
+$("install").onclick = () => { if (ask) ask.prompt(); ask = null; $("install").hidden = true; };
+if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
 </html>
