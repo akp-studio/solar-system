@@ -4,27 +4,54 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Solar System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&display=swap">
 <style>
   html, body { margin: 0; height: 100%; background: #05060f; color: #e8e6df; font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
   canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
   .box { position: fixed; background: rgba(10,12,28,.88); border: 1px solid #2a2f55; border-radius: 10px; }
   #panel { left: 16px; bottom: 16px; max-width: 340px; padding: 14px 16px; line-height: 1.5; }
   #panel h2 { margin: 0; font-size: 22px; font-weight: normal; }
-  #panel .tag { font-size: 13px; color: #8fa2ff; margin-bottom: 6px; }
+  #panel .tag { font-size: 13px; color: #2ee6ff; margin-bottom: 6px; }
   #panel p { margin: 0 0 6px; font-size: 14px; color: #c4c3d0; }
   #panel .stats { font-size: 12.5px; color: #9a99ad; }
-  #panel a { color: #8fa2ff; text-decoration: underline; cursor: pointer; }
+  #panel a { color: #2ee6ff; text-decoration: underline; cursor: pointer; }
   #panel { box-sizing: border-box; max-width: 374px; overflow: hidden; transition: height .35s ease; }
   #pin.fade { animation: pinfade .35s ease; }
   @keyframes pinfade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { #panel { transition: none; } #pin.fade { animation: none; } }
   #controls { right: 16px; top: 16px; display: flex; gap: 14px; align-items: center; padding: 10px 14px; font-size: 14px; flex-wrap: wrap; }
   button { background: #1a1f45; color: #e8e6df; border: 1px solid #3a4180; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
-  button:focus-visible, input:focus-visible { outline: 2px solid #8fa2ff; outline-offset: 2px; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #2ee6ff; outline-offset: 2px; }
   [hidden] { display: none !important; }
   button:disabled, input:disabled { opacity: .45; cursor: not-allowed; }
-  #clock { font-size: 12.5px; color: #8fa2ff; }
+  #clock { font-size: 12.5px; color: #2ee6ff; }
   @media (max-width: 600px) { #controls { left: 16px; right: 16px; } #panel { right: 16px; max-width: none; } }
+  :root { --cyan: #2ee6ff; --pink: #ff4d8d; --amber: #ffb02e; --ink: #f4f1ff; }
+  html, body { font-family: "Exo 2", "Trebuchet MS", sans-serif; color: var(--ink); }
+  .box { background: rgba(28,14,62,.9); border: 1px solid #7b4dff; border-radius: 14px; box-shadow: 0 0 22px rgba(123,77,255,.35); }
+  #panel h2 { font-weight: 700; color: var(--amber); }
+  #panel .tag, #panel a, #clock { color: var(--cyan); }
+  #panel p { color: #ded8f5; }
+  #panel .stats { color: #b3a9d9; }
+  button { background: #3a1d80; border-color: #8f63ff; border-radius: 999px; padding: 6px 14px; font-weight: 600; }
+  button:hover:not(:disabled) { background: #5129b0; }
+  button:focus-visible, input:focus-visible, dialog a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  input { accent-color: var(--pink); }
+  #intro { --c: var(--cyan); box-sizing: border-box; width: min(92vw, 390px); max-height: 92vh; overflow: auto; padding: 26px 24px 20px; text-align: center; color: var(--ink); background: linear-gradient(160deg, #341574, #170b3d 70%); border: 2px solid var(--c); border-radius: 22px; box-shadow: 0 0 40px -6px var(--c); }
+  #intro::backdrop { background: rgba(5,4,20,.6); }
+  #card { min-height: 210px; display: flex; flex-direction: column; justify-content: center; }
+  #icon { font-size: 54px; }
+  #intro h2 { margin: 10px 0 8px; font-size: 25px; color: var(--c); }
+  #intro p { margin: 0; font-size: 17px; line-height: 1.55; }
+  #intro a { color: var(--cyan); }
+  #dots { display: flex; justify-content: center; gap: 7px; margin: 14px 0 18px; }
+  #dots i { width: 8px; height: 8px; border-radius: 9px; background: #5a449c; }
+  #dots i.on { width: 22px; background: var(--c); }
+  #nav { display: flex; justify-content: space-between; gap: 12px; }
+  #intro button { font-size: 16px; padding: 10px 24px; }
+  #next, #intro #start { background: linear-gradient(90deg, var(--amber), var(--pink)); border: 0; color: #1c0a2e; font-weight: 700; }
+  #start { flex: 1; }
+  input[type="checkbox"] { accent-color: var(--cyan); }
 </style>
 </head>
 <body>
@@ -39,6 +66,12 @@
   <span id="clock" hidden></span>
 </div>
 <div id="panel" class="box"><div id="pin"></div></div>
+
+<dialog id="intro" aria-labelledby="ih">
+  <div id="card" aria-live="polite"><div id="icon" aria-hidden="true"></div><h2 id="ih"></h2><p id="it"></p></div>
+  <div id="dots" aria-hidden="true"></div>
+  <div id="nav"><button id="skip">Skip</button><button id="next" autofocus>Next</button><button id="start" hidden>Get Started</button></div>
+</dialog>
 
 <script>
 const TAU = Math.PI * 2;
@@ -354,7 +387,7 @@ function outline(o, k) {   // bright border and name for the tapped country
   const la = k.cy * D2R, th = o.spinA + k.cx * D2R, cl = Math.cos(la), nx = cl * Math.cos(th), ny = Math.sin(la), nz = -cl * Math.sin(th);
   if (nx * tx + ny * ty + nz * tz > o.size * 1.05) {
     const q = proj(o.x + nx * o.size, o.y + ny * o.size, o.z + nz * o.size);
-    ctx.font = "14px Georgia, serif"; ctx.textAlign = "center"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(k.name, q.sx, q.sy); ctx.fillStyle = "#fff"; ctx.fillText(k.name, q.sx, q.sy);
+    ctx.font = "14px 'Exo 2', sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(k.name, q.sx, q.sy); ctx.fillStyle = "#fff"; ctx.fillText(k.name, q.sx, q.sy);
   }
 }
 function inRing(r, x, y) {
@@ -540,7 +573,7 @@ addEventListener("keydown", e => {
 
 // ---------- Drawing ----------
 const circle = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); };
-const text = (s, x, y, px, col, al) => { ctx.font = px + "px Georgia, serif"; ctx.fillStyle = col; ctx.textAlign = al || "center"; ctx.fillText(s, x, y); };
+const text = (s, x, y, px, col, al) => { ctx.font = px + "px 'Exo 2', sans-serif"; ctx.fillStyle = col; ctx.textAlign = al || "center"; ctx.fillText(s, x, y); };
 const shade = (c, k) => { const n = parseInt(c.slice(1), 16); return `rgb(${(n >> 16 & 255) * k | 0},${(n >> 8 & 255) * k | 0},${(n & 255) * k | 0})`; };
 
 function orbitLine(cx, cy, cz, r, inc, segs) {
@@ -719,7 +752,7 @@ function frame(ts) {
   if (!inside) planets.forEach(p => p.moons.forEach(m => orbitLine(p.x, 0, p.z, m.dist, m.inc, 48)));
   all.filter(o => o.vis).sort((a, b) => b.zc - a.zc).forEach(drawItem);
 
-  if (selected && selected.vis && !inside) { ctx.strokeStyle = "#8fa2ff"; ctx.lineWidth = 1.5; circle(selected.sx, selected.sy, selected.rs + 7); ctx.stroke(); }
+  if (selected && selected.vis && !inside) { ctx.strokeStyle = "#2ee6ff"; ctx.lineWidth = 1.5; circle(selected.sx, selected.sy, selected.rs + 7); ctx.stroke(); }
   ctx.globalAlpha = ssAlpha * labelA; if (focus !== SUN && SUN.vis) text("Sun", SUN.sx, SUN.sy + SUN.rs + 14, 12, "#e9c97a");
   planets.forEach(p => {
     if (!p.vis) return;
@@ -746,11 +779,36 @@ function frame(ts) {
   if (selected && selected.sky && selected.vis && selected !== dest) {
     const fl = trip && selected === trip.star && !selected.home;   // flying there: the ring grows with the star and fades out
     ctx.globalAlpha = fl ? 1 - clamp((trip.e - 0.3) / 0.4, 0, 1) : 1;
-    ctx.strokeStyle = "#8fa2ff"; ctx.lineWidth = 1.5; circle(selected.sx, selected.sy, (fl ? Math.max(selected.rs, trip.discR * 1.2) : selected.rs) + 7); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#2ee6ff"; ctx.lineWidth = 1.5; circle(selected.sx, selected.sy, (fl ? Math.max(selected.rs, trip.discR * 1.2) : selected.rs) + 7); ctx.stroke(); ctx.globalAlpha = 1;
   }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// ---------- Welcome cards ----------
+const CARDS = [
+  ["🔭", "Look around", "Drag to rotate in 3D. Scroll (or pinch) to zoom.", "#2ee6ff"],
+  ["📏", "Not to scale", "Sizes and distances are not to real scale.", "#ffb02e"],
+  ["🪐", "Fly anywhere", "Click the Sun, a planet or a moon to fly to it, or a named star to fly there.", "#c77dff"],
+  ["🏠", "Lost in space?", "If you are lost, press Fly home to get back to our solar system.", "#5cff9d"],
+  ["🌍", "Visit Earth", "Tap Earth twice to enter.", "#4da8ff"],
+  ["🛠️", "Still growing", "Development is ongoing.", "#ff8a3d"],
+  ["👨‍🚀", "Developer", "Developed by Aditya Keshari Panda<br>Contact: <a href='https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=akpmains@gmail.com&amp;su=Solar%20System%20project' target='_blank' rel='noopener'>akpmains@gmail.com</a>", "#ff4d8d"],
+  ["🚀", "Ready?", "Let's dive in...", "#ffd93d"]
+];
+const $ = id => document.getElementById(id), intro = $("intro");
+let card = 0;
+function showCard() {
+  const [icon, title, body, colour] = CARDS[card], end = card === CARDS.length - 1;
+  $("icon").textContent = icon; $("ih").textContent = title; $("it").innerHTML = body;
+  intro.style.setProperty("--c", colour);
+  $("dots").innerHTML = CARDS.map((_, i) => `<i class="${i === card ? "on" : ""}"></i>`).join("");
+  $("skip").hidden = $("next").hidden = end; $("start").hidden = !end;
+  if (end) $("start").focus();
+}
+$("next").onclick = () => { card++; showCard(); };
+$("skip").onclick = $("start").onclick = () => intro.close();
+intro.addEventListener("keydown", e => e.stopPropagation());   // keys don't move the sky while the cards are open
+showCard(); intro.showModal();
 </script>
 </body>
 </html>
